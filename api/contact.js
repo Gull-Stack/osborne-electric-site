@@ -1,6 +1,8 @@
 // Vercel Serverless Function - Contact Form Handler
 // Sends auto-reply email to lead + notification to business + posts to SuperTool
 
+import { saveLead, markLead } from './_hoodoo-leads.js';
+
 const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY;
 const SUPERTOOL_API = process.env.SUPERTOOL_API || 'https://backend-production-5ad2.up.railway.app';
 const SUPERTOOL_TENANT_ID = process.env.SUPERTOOL_TENANT_ID;
@@ -188,6 +190,9 @@ export default async function handler(req, res) {
     // Onto the deck first, before the emails. The store is the permanent record;
     // email is the alert. If SendGrid has a bad minute the enquiry still survives.
     await recordSubmission({ name, email, phone, city, service, message }, isClean ? 'new' : 'spam');
+    // And in the table the Hoodoo HQ reads. Pitches and our own tests stay out.
+    const copyId = isClean ? await saveLead('osborne-electric', { name, email, phone, city, service, message }) : null;
+    let told = false;
 
     // Auto-reply skipped on a flagged submission: thanking a cold pitch
     // confirms the mailbox is live and gets the address resold.
@@ -243,7 +248,7 @@ export default async function handler(req, res) {
       const tag = isClean ? '🔔 New Lead'
         : triage.verdict === 'test' ? '[OUR TEST — not a lead]'
         : '[NOT A LEAD — selling to Trevor]';
-      if (triage.verdict !== 'solicitation') await sendEmail({
+      if (triage.verdict !== 'solicitation') told = await sendEmail({
         to: siteEmail,
         from: fromEmail,
         subject: `${tag}: ${name} - ${service || 'General inquiry'}`,
@@ -258,6 +263,8 @@ export default async function handler(req, res) {
         cc: isClean ? 'bryce@gullstack.com' : undefined,
       });
     }
+
+    if (copyId) await markLead(copyId, told, told ? '' : 'email not sent');
 
     if (SUPERTOOL_TENANT_ID) {
       try {
