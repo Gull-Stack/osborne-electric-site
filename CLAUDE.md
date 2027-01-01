@@ -91,6 +91,13 @@ visit. The service and area pages work — they're just stranded between 16th an
 
 ## Session Log
 
+### 2026-12-31: Privacy page live
+- `/privacy` is live, linked from the footer and the request form, and in the sitemap. Bryce Morgan approved it. It says Hoodoo AI keeps a copy of each request.
+- The form link opens in a new tab, so a half-filled form is not lost.
+- The page covers our own page counter, phone taps and Google Analytics.
+- Found, not fixed: `base.njk` and `js/ga4-events.js` both send phone_click, email_click and form_submission, so Google Analytics likely counts each one twice.
+- If the site starts to collect something new, update this page and its date.
+
 ### 2026-12-31: Leads are also copied to Hoodoo's leads database
 
 - Bryce asked for every client's leads in one place: https://hq.usehoodoo.ai/leads. `api/contact.js` save a copy (`api/_hoodoo-leads.js`), then mark whether the client was told. Everything the form did before still happens, and a database failure never stops the email.
